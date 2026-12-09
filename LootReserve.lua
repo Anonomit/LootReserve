@@ -113,7 +113,9 @@ if LootReserve.SeasonID then
         LootReserve.MinAllowedVersion = LootReserve:GetAddOnMetadata(addon, "X-Min-Allowed-Version-Era");
     end
 else
-    if LootReserve:GetCurrentExpansion() == 0 then
+    if LootReserve:IsForever() then
+        LootReserve.MinAllowedVersion = LootReserve:GetAddOnMetadata(addon, "X-Min-Allowed-Version-Forever");
+    elseif LootReserve:GetCurrentExpansion() == 0 then
         LootReserve.MinAllowedVersion = LootReserve:GetAddOnMetadata(addon, "X-Min-Allowed-Version-Era");
     else
         LootReserve.MinAllowedVersion = LootReserve:GetAddOnMetadata(addon, "X-Min-Allowed-Version-Classic");
