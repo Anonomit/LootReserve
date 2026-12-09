@@ -4,6 +4,7 @@ function LootReserve.Server:UpdateReserveListRolls(lockdown)
     if not self.Window:IsShown() then return; end
 
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     local list = (lockdown and self.Window.PanelReservesLockdown or self.Window.PanelReserves).Scroll.Container;
     list.Frames = list.Frames or { };
@@ -73,6 +74,7 @@ function LootReserve.Server:UpdateReserveListButtons(lockdown)
     if not self.Window:IsShown() then return; end
 
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     local list = (lockdown and self.Window.PanelReservesLockdown or self.Window.PanelReserves).Scroll.Container;
     list.Frames = list.Frames or { };
@@ -95,6 +97,7 @@ function LootReserve.Server:UpdateReserveList(lockdown)
     if not self.Window:IsShown() then return; end
 
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     local filter = LootReserve.ItemCache:FormatSearchText(self.Window.Searchbar:GetText());
     if #filter == 0 and not tonumber(filter) then
@@ -398,6 +401,7 @@ function LootReserve.Server:UpdateRollListRolls(lockdown)
     if not self.Window:IsShown() then return; end
 
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     local list = (lockdown and self.Window.PanelRollsLockdown or self.Window.PanelRolls).Scroll.Container;
     list.Frames = list.Frames or { };
@@ -503,6 +507,7 @@ function LootReserve.Server:UpdateRollListButtons(lockdown)
     if not self.Window:IsShown() then return; end
 
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     local list = (lockdown and self.Window.PanelRollsLockdown or self.Window.PanelRolls).Scroll.Container;
     list.Frames = list.Frames or { };
@@ -524,6 +529,7 @@ function LootReserve.Server:UpdateRollList(lockdown)
     if not self.Window:IsShown() then return; end
 
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     local filter = LootReserve.ItemCache:FormatSearchText(self.Window.Searchbar:GetText());
     if #filter < 3 and not tonumber(filter) then
@@ -835,6 +841,7 @@ end
 
 function LootReserve.Server:SetWindowTab(tab, lockdown)
     lockdown = lockdown or InCombatLockdown() or not self.Settings.UseUnitFrames;
+    lockdown = true;
 
     self.RollHistoryDisplayLimit = self.Settings.RollHistoryDisplayLimit;
     if tab == 1 then
