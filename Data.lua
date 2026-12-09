@@ -5214,6 +5214,14 @@ LootReserve.Data =
                         35198, 35201, 35199, 35202, 35200, 35203, 0,
                     },
                 },
+                {
+                    Name = "Mining",
+                    IndentType = 1,
+                    Loot =
+                    {
+                        35273, 0,
+                    },
+                },
                 { Separator = true },
                 {
                     Name = "Tier 6 Pieces",
