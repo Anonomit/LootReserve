@@ -40,7 +40,7 @@ License: MIT
 -- @class file
 -- @name LibRangeCheck-3.0
 local MAJOR_VERSION = "LibRangeCheck-3.0"
-local MINOR_VERSION = 50 -- still waiting on official support from LibRangeCheck-3.0
+local MINOR_VERSION = 39
 
 ---@class lib
 local lib, oldminor = LibStub:NewLibrary(MAJOR_VERSION, MINOR_VERSION)
@@ -53,8 +53,10 @@ local interfaceVersion = select(4, GetBuildInfo())
 local isRetail = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
 local isEra = WOW_PROJECT_ID == WOW_PROJECT_CLASSIC
 local isTBC = WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC
+local isWrath = WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC
 local isCata = WOW_PROJECT_ID == WOW_PROJECT_CATACLYSM_CLASSIC
-local isMidnight = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and interfaceVersion >= 120000
+local isMists = WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
+local isForever = interfaceVersion >= 16000 and interfaceVersion < 20000
 
 local InCombatLockdownRestriction = function(unit) return InCombatLockdown() and not UnitCanAttack("player", unit) end
 
@@ -73,7 +75,6 @@ local setmetatable = setmetatable
 local BOOKTYPE_SPELL = BOOKTYPE_SPELL or Enum.SpellBookSpellBank.Player
 local GetSpellBookItemName = GetSpellBookItemName or C_SpellBook.GetSpellBookItemName
 local C_Item = C_Item
-local IsEventValid = C_EventUtils.IsEventValid
 local UnitCanAttack = UnitCanAttack
 local UnitCanAssist = UnitCanAssist
 local UnitExists = UnitExists
@@ -105,12 +106,14 @@ local UnitClass = UnitClass
 local UnitRace = UnitRace
 local GetInventoryItemLink = GetInventoryItemLink
 local GetTime = GetTime
-local HandSlotId = GetInventorySlotInfo("HANDSSLOT")
+
+local HandSlotId
+if C_PaperDollInfo and C_PaperDollInfo.GetInventorySlotInfo then
+  HandSlotId = C_PaperDollInfo.GetInventorySlotInfo("HANDSSLOT")
+else
+  HandSlotId = GetInventorySlotInfo("HANDSSLOT")
+end
 local math_floor = math.floor
-local string_format = string.format
-local string_find = string.find
-local string_match = string.match
-local string_sub = string.sub
 local UnitIsVisible = UnitIsVisible
 
 local GetSpellInfo = GetSpellInfo or function(spellID)
@@ -141,7 +144,6 @@ end
 
 -- << STATIC CONFIG
 
-local MaxActionBar = 120
 local UpdateDelay = 0.5
 local ItemRequestTimeout = 10.0
 
@@ -234,6 +236,7 @@ if not isRetail then
 end
 
 tinsert(HarmSpells.MAGE, 44614) -- Flurry (40 yards)
+tinsert(HarmSpells.MAGE, 11366) -- Pyroblast (40 yards)
 tinsert(HarmSpells.MAGE, 5019) -- Shoot (30 yards)
 tinsert(HarmSpells.MAGE, 118) -- Polymorph (30 yards)
 tinsert(HarmSpells.MAGE, 116) -- Frostbolt (40 yards)
@@ -257,6 +260,14 @@ tinsert(FriendSpells.PALADIN, 19750) -- Flash of Light (40 yards, level 4)
 tinsert(FriendSpells.PALADIN, 85673) -- Word of Glory (40 yards, level 7)
 tinsert(FriendSpells.PALADIN, 4987) -- Cleanse (Holy) (40 yards, level 12)
 tinsert(FriendSpells.PALADIN, 213644) -- Cleanse Toxins (Protection, Retribution) (40 yards, level 12)
+
+if isRetail or isMists then
+  tinsert(FriendSpells.PALADIN, 53563) -- Beacon of Light (60 yards)
+end
+
+if isTBC or isMists then
+    tinsert(FriendSpells.PALADIN, 6940) -- Blessing/Hand of Sacrifice (30 yards)
+end
 
 if not isRetail then
   tinsert(FriendSpells.PALADIN, 635) -- Holy Light (40 yards, level 1, rank 1)
@@ -283,7 +294,7 @@ tinsert(FriendSpells.PRIEST, 527) -- Purify / Dispel Magic (40 yards retail, 30 
 tinsert(FriendSpells.PRIEST, 2061) -- Flash Heal (40 yards, level 3 retail, level 20 tbc)
 
 tinsert(HarmSpells.PRIEST, 589) -- Shadow Word: Pain (40 yards)
-if isEra then
+if isEra or isForever then
   tinsert(HarmSpells.PRIEST, 18807) -- Mind Flay (20-24 yards)
 end
 tinsert(HarmSpells.PRIEST, 8092) -- Mind Blast (40 yards)
@@ -344,7 +355,7 @@ if not isRetail then
 end
 
 -- Warlocks
-if isEra then
+if isEra or isForever then
   tinsert(FriendSpells.WARLOCK, 132) -- Detect Invisibility (30 yards, level 26)
 else
   tinsert(FriendSpells.WARLOCK, 20707) -- Soulstone (40 yards) ~ this can be precasted so leave it in friendly as well as res
@@ -362,7 +373,7 @@ else
   tinsert(HarmSpells.WARLOCK, 18223) -- Curse of Exhaustion (Affliction) (30/33/36/35/38/42 yards)
   tinsert(HarmSpells.WARLOCK, 689) -- Drain Life (Affliction) (20/22/24 yards, level 14, rank 1)
 end
-if isEra then
+if isEra or isForever then
   tinsert(HarmSpells.WARLOCK, 403677) -- Master Channeler (Affliction) (20/22/24 yards, level 14, rank 1)
   tinsert(HarmSpells.WARLOCK, 426320) -- Shadowflame (30/33/36/39/42 yards, level 14, rank 1)
 end
@@ -371,7 +382,7 @@ tinsert(HarmSpells.WARLOCK, 5019) -- Shoot (30 yards)
 tinsert(HarmSpells.WARLOCK, 686) -- Shadow Bolt (Demonology, Affliction) (40 yards)
 tinsert(HarmSpells.WARLOCK, 5782) -- Fear (30 yards)
 
-if not isEra then
+if not isEra and not isForever then
   tinsert(ResSpells.WARLOCK, 20707) -- Soulstone (40 yards)
 end
 
@@ -380,7 +391,7 @@ tinsert(PetSpells.WARLOCK, 755) -- Health Funnel (45 yards)
 -- Items
 
 local FriendItems
-if isEra then
+if isEra or isForever then
   FriendItems = {
     [5] = {
       1970,   -- Restoring Balm
@@ -2104,15 +2115,9 @@ else
     -- },
   }
 end
-local FriendItemRanges = {}
-for range, items in pairs(FriendItems) do
-  for i = 1, #items do
-    FriendItemRanges[items[i]] = range
-  end
-end
 
 local HarmItems
-if isEra then
+if isEra or isForever then
   HarmItems = {
     [5] = {
       8149,   -- Voodoo Charm
@@ -2210,7 +2215,6 @@ if isEra then
       233226, -- Ancient Zandalarian Rope
     },
     [35] = {
-      996,    -- Ring of Righteous Flame (TEST)
       1258,   -- Bind On Use Test Item
       1399,   -- Magic Candle
       1402,   -- Brimstone
@@ -3772,68 +3776,6 @@ end
 
 -- >> END OF STATIC CONFIG
 
-
-local actionsInit
-local actionsToUpdate = {}
-local FriendActions = {}
-
-local function SetActionItem(action, item)
-  local cached = Item:CreateFromItemID(item):IsItemDataCached() and C_Item.GetItemInfo(item)
-  if cached == false then
-    cached = C_Item.GetItemInfo(item) -- make sure an event is returned when the item data is cached
-  end
-  if cached then
-    local range = FriendItemRanges[item]
-    if range then
-      FriendActions[action] = range
-    end
-  end
-end
-
-local function GetItemFromMacro(macro)
-  local name, icon, body = GetMacroInfo(macro)
-  if not body then return end
-  
-  -- find the first slash command and make sure it's either /use or /cast
-  local firstCommand = string_find(body, "^[^\n]*/") or string_find(body, "%f[^\n] */")
-  if firstCommand then
-    body = string_sub(body, firstCommand)
-    local item = string_match(body, "^ */use +item: *([0-9]+)") or string_match(body, "^ */cast +item: *([0-9]+)")
-    if item then
-      return tonumber(item)
-    end
-  end
-end
-
-local function UpdateAction(action)
-  FriendActions[action] = nil
-  local actionType, id, subType = GetActionInfo(action)
-  if actionType == "item" then
-    SetActionItem(action, id)
-  elseif actionType == "macro" then
-    local item = GetItemFromMacro(id)
-    if item then
-      SetActionItem(action, item)
-    end
-  end
-end
-
-local function UpdateActions()
-  for action in pairs(actionsToUpdate) do
-    UpdateAction(action)
-  end
-  wipe(actionsToUpdate)
-end
-
-local function UpdateAllActions()
-  for action = 1, MaxActionBar do
-    UpdateAction(action)
-  end
-  wipe(actionsToUpdate)
-  actionsInit = true
-end
-
-
 -- temporary stuff
 
 local pendingItemRequest = {}
@@ -3879,17 +3821,6 @@ local checkers_Interact = setmetatable({}, {
       end
     end
     t[index] = func
-    return func
-  end,
-})
-local checkers_Action = setmetatable({}, {
-  __index = function(t, actionSlot)
-    local func = function(unit)
-      if IsActionInRange(actionSlot, unit) then
-        return true
-      end
-    end
-    t[actionSlot] = func
     return func
   end,
 })
@@ -4007,26 +3938,16 @@ local function addChecker(t, range, minRange, checker, info)
   tinsert(t, rc)
 end
 
-local function createCheckerList(spellList, actionList, itemList, interactList)
+local function createCheckerList(spellList, itemList, interactList)
   local res, resInCombat = {}, {}
   if itemList then
     for range, items in pairs(itemList) do
       for i = 1, #items do
         local item = items[i]
-        if Item:CreateFromItemID(item):IsItemDataCached() and C_Item.GetItemInfo(item) then
+        if C_Item.IsItemDataCachedByID(item) and C_Item.GetItemInfo(item) then
           addChecker(res, range, nil, checkers_Item[item], "item:" .. item)
           break
         end
-      end
-    end
-  end
-  
-  if actionList then
-    local actionRanges = {}
-    for action, range in pairs(actionList) do
-      if not actionRanges[range] then
-        addChecker(resInCombat, range, nil, checkers_Action[action], "action:" .. action)
-        actionRanges[range] = true
       end
     end
   end
@@ -4154,8 +4075,8 @@ local function getCachedRange(unit, noItems, maxCacheAge)
 
   -- compose cache key out of unit guid and noItems
   local guid = UnitGUID(unit)
-  -- unfortunately, caching on GUID is not possible due to secrets, using unit instead
-  local cacheKey = (isMidnight and issecretvalue(guid) and unit or guid) .. (noItems and "-1" or "-0")
+  -- unfortunately, caching on GUID is not possible due to secrets (Midnight, Forever), using unit instead
+  local cacheKey = (issecretvalue(guid) and unit or guid) .. (noItems and "-1" or "-0")
   local cacheItem = rangeCache[cacheKey] or nil
 
   local currentTime = GetTime()
@@ -4275,25 +4196,33 @@ end
 -- friendRC and harmRC will be properly initialized later when we have all the necessary data for them
 lib.checkerCache_Spell = lib.checkerCache_Spell or {}
 lib.checkerCache_Item = lib.checkerCache_Item or {}
-lib.miscRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.miscRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.miscRCInCombat = {}
-lib.friendRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.friendRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.friendRCInCombat = {}
-lib.harmRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.harmRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.harmRCInCombat = {}
-lib.resRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.resRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.resRCInCombat = {}
-lib.petRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.petRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.petRCInCombat = {}
-lib.friendNoItemsRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.friendNoItemsRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.friendNoItemsRCInCombat = {}
-lib.harmNoItemsRC = createCheckerList(nil, nil, nil, DefaultInteractList)
+lib.harmNoItemsRC = createCheckerList(nil, nil, DefaultInteractList)
 lib.harmNoItemsRCInCombat = {}
 
 lib.failedItemRequests = {}
 
 -- << Public API
 
+--@do-not-package@
+-- this is here just for .docmeta
+--- A checker function. This type of function is returned by the various Get*Checker() calls.
+-- @param unit the unit to check range to.
+-- @return **true** if the unit is within the range for this checker.
+local function checker(unit) end
+
+--@end-do-not-package@
 --- The callback name that is fired when checkers are changed.
 -- @field
 lib.CHECKERS_CHANGED = "CHECKERS_CHANGED"
@@ -4332,33 +4261,28 @@ function lib:init(forced)
   local _, playerClass = UnitClass("player")
   local _, playerRace = UnitRace("player")
 
-  if actionsInit then
-    UpdateActions()
-  else
-    UpdateAllActions()
-  end
   local interactList = InteractLists[playerRace] or DefaultInteractList
   self.handSlotItem = GetInventoryItemLink("player", HandSlotId)
   local changed = false
-  if updateCheckers(self.friendRC, self.friendRCInCombat, createCheckerList(FriendSpells[playerClass], FriendActions, FriendItems, interactList)) then
+  if updateCheckers(self.friendRC, self.friendRCInCombat, createCheckerList(FriendSpells[playerClass], FriendItems, interactList)) then
     changed = true
   end
-  if updateCheckers(self.harmRC, self.harmRCInCombat, createCheckerList(HarmSpells[playerClass], nil, HarmItems, interactList)) then
+  if updateCheckers(self.harmRC, self.harmRCInCombat, createCheckerList(HarmSpells[playerClass], HarmItems, interactList)) then
     changed = true
   end
-  if updateCheckers(self.friendNoItemsRC, self.friendNoItemsRCInCombat, createCheckerList(FriendSpells[playerClass], FriendActions, nil, interactList)) then
+  if updateCheckers(self.friendNoItemsRC, self.friendNoItemsRCInCombat, createCheckerList(FriendSpells[playerClass], nil, interactList)) then
     changed = true
   end
-  if updateCheckers(self.harmNoItemsRC, self.harmNoItemsRCInCombat, createCheckerList(HarmSpells[playerClass], nil, nil, interactList)) then
+  if updateCheckers(self.harmNoItemsRC, self.harmNoItemsRCInCombat, createCheckerList(HarmSpells[playerClass], nil, interactList)) then
     changed = true
   end
-  if updateCheckers(self.miscRC, self.miscRCInCombat, createCheckerList(nil, nil, nil, interactList)) then
+  if updateCheckers(self.miscRC, self.miscRCInCombat, createCheckerList(nil, nil, interactList)) then
     changed = true
   end
-  if updateCheckers(self.resRC, self.resRCInCombat, createCheckerList(ResSpells[playerClass], nil, nil, interactList)) then
+  if updateCheckers(self.resRC, self.resRCInCombat, createCheckerList(ResSpells[playerClass], nil, interactList)) then
     changed = true
   end
-  if updateCheckers(self.petRC, self.petRCInCombat, createCheckerList(PetSpells[playerClass], nil, nil, interactList)) then
+  if updateCheckers(self.petRC, self.petRCInCombat, createCheckerList(PetSpells[playerClass], nil, interactList)) then
     changed = true
   end
   if changed and self.callbacks then
@@ -4554,16 +4478,7 @@ function lib:OnEvent(event, ...)
   end
 end
 
-function lib:ACTIONBAR_SLOT_CHANGED(event, action)
-  actionsToUpdate[action] = true
-  self:scheduleInit()
-  lastUpdate = UpdateDelay
-end
-
 function lib:LEARNED_SPELL_IN_TAB()
-  self:scheduleInit()
-end
-function lib:LEARNED_SPELL_IN_SKILL_LINE()
   self:scheduleInit()
 end
 
@@ -4572,9 +4487,7 @@ function lib:CHARACTER_POINTS_CHANGED()
 end
 
 function lib:PLAYER_TALENT_UPDATE()
-  actionsInit = nil
   self:scheduleInit()
-  lastUpdate = UpdateDelay
 end
 
 function lib:SPELLS_CHANGED()
@@ -4609,12 +4522,6 @@ function lib:GET_ITEM_INFO_RECEIVED(event, item, success)
     end
     lastUpdate = UpdateDelay
   end
-  if FriendItemRanges[item] and success then
-    -- recheck all action bars for items with cached data
-    actionsInit = nil
-    self:scheduleInit()
-    lastUpdate = UpdateDelay
-  end
 end
 
 function lib:processItemRequests(itemRequests)
@@ -4628,7 +4535,7 @@ function lib:processItemRequests(itemRequests)
       if not i then
         itemRequests[range] = nil
         break
-      elseif Item:CreateFromItemID(item):IsItemEmpty() or self.failedItemRequests[item] then
+      elseif not C_Item.DoesItemExistByID(item) or self.failedItemRequests[item] then
         -- print("### processItemRequests: failed: " .. tostring(item))
         tremove(items, i)
       elseif pendingItemRequest[item] and GetTime() < itemRequestTimeoutAt[item] then
@@ -4647,6 +4554,9 @@ function lib:processItemRequests(itemRequests)
         -- print("### processItemRequests: waiting: " .. tostring(item))
         itemRequestTimeoutAt[item] = GetTime() + ItemRequestTimeout
         pendingItemRequest[item] = true
+        if not self.frame:IsEventRegistered("GET_ITEM_INFO_RECEIVED") then
+          self.frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        end
         return true
       elseif GetTime() >= itemRequestTimeoutAt[item] then
         -- print("### processItemRequests: timeout: " .. tostring(item))
@@ -4665,7 +4575,7 @@ function lib:processItemRequests(itemRequests)
 end
 
 function lib:initialOnUpdate()
-  self:init(next(actionsToUpdate))
+  self:init()
   if friendItemRequests then
     if self:processItemRequests(friendItemRequests) then
       return
@@ -4687,6 +4597,7 @@ function lib:initialOnUpdate()
     cacheAllItems = nil
   end
   self.frame:Hide()
+  self.frame:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
 end
 
 function lib:scheduleInit()
@@ -4700,32 +4611,376 @@ function lib:scheduleAuraCheck()
   self.frame:Show()
 end
 
+--@do-not-package@
+-- << DEBUG STUFF
 
--- << load-time initialization
+local function pairsByKeys(t, f)
+  local a = {}
+  for n in pairs(t) do
+    tinsert(a, n)
+  end
+  sort(a, f)
+  local i = 0
+  local iter = function()
+    i = i + 1
+    if a[i] == nil then
+      return nil
+    else
+      return a[i], t[a[i]]
+    end
+  end
+  return iter
+end
 
-local function RegisterEventIfValid(frame, event)
-  if IsEventValid(event) then
-    frame:RegisterEvent(event)
+function lib:cacheAllItems()
+  if (not self.initialized) or harmItemRequests then
+    print(MAJOR_VERSION .. ": init hasn't finished yet")
+    return
+  end
+  print(MAJOR_VERSION .. ": starting item cache")
+  initItemRequests(true)
+  self.frame:Show()
+end
+
+function lib:startMeasurement(unit, resultTable)
+  if (not self.initialized) or harmItemRequests then
+    print(MAJOR_VERSION .. ": init hasn't finished yet")
+    return
+  end
+  if self.measurements then
+    print(MAJOR_VERSION .. ": measurements already running")
+    return
+  end
+  print(MAJOR_VERSION .. ": starting measurements")
+  local _, playerClass = UnitClass("player")
+  local spellList
+  local itemList
+  if UnitCanAttack("player", unit) then
+    spellList = HarmSpells[playerClass]
+    itemList = HarmItems
+  elseif UnitCanAssist("player", unit) then
+    spellList = FriendSpells[playerClass]
+    itemList = FriendItems
+  end
+  self.spellsToMeasure = {}
+  if spellList then
+    for i = 1, #spellList do
+      local sid = spellList[i]
+      local name = GetSpellInfo(sid)
+      local spellIdx = findSpellIdx(name)
+      if spellIdx then
+        self.spellsToMeasure[name] = spellIdx
+      end
+    end
+  end
+  self.itemsToMeasure = {}
+  if itemList then
+    for range, items in pairs(itemList) do
+      for i = 1, #items do
+        local item = items[i]
+        local name = C_Item.GetItemInfo(item)
+        if name then
+          self.itemsToMeasure[name] = item
+        end
+      end
+    end
+  end
+  self.measurements = resultTable
+  self.measurementUnit = unit
+  self.measurementStart = GetTime()
+  self.lastMeasurements = {}
+  self:updateMeasurements()
+  self.frame:SetScript("OnUpdate", function(frame, elapsed)
+    self:updateMeasurements()
+  end)
+  self.frame:Show()
+end
+
+function lib:stopMeasurement()
+  print(MAJOR_VERSION .. ": stopping measurements")
+  self.frame:Hide()
+  self.frame:SetScript("OnUpdate", function(frame, elapsed)
+    lastUpdate = lastUpdate + elapsed
+    if lastUpdate < UpdateDelay then
+      return
+    end
+    lastUpdate = 0
+    self:initialOnUpdate()
+  end)
+  self.measurements = nil
+end
+
+function lib:checkItems(itemList, verbose, color)
+  if not itemList then
+    return
+  end
+  color = color or "ffffffff"
+  for range, items in pairsByKeys(itemList) do
+    for i = 1, #items do
+      local item = items[i]
+      local name = C_Item.GetItemInfo(item)
+      if not name then
+        print(MAJOR_VERSION .. ": |c" .. color .. tostring(item) .. "|r: " .. tostring(range) .. "yd: |cffeda500not in cache|r")
+      else
+        local res = IsItemInRange(item, "target")
+        if res == nil or verbose then
+          print(MAJOR_VERSION .. ": |c" .. color .. tostring(item) .. ": " .. tostring(name) .. "|r: " .. tostring(range) .. "yd: " .. (res == nil and "|cffed0000" or res and "|cff00ed00" or "|cffff8800") .. tostring(res))
+        end
+      end
+    end
   end
 end
+
+function lib:checkItemsAtRange(unitType, exactRange, verbose, color)
+  unitType = unitType:lower()
+  local itemList
+  if unitType == "help" or unitType == "friend" then
+    itemList = FriendItems
+  elseif unitType == "harm" then
+    itemList = HarmItems
+  end
+  assert(itemList)
+
+  color = color or "ffffffff"
+  for range, items in pairsByKeys(itemList) do
+    for i = 1, #items do
+      local item = items[i]
+      local name = C_Item.GetItemInfo(item)
+      if not name then
+        print(MAJOR_VERSION .. ": |c" .. color .. tostring(item) .. "|r: " .. tostring(range) .. "yd: |cffeda500not in cache|r")
+      else
+        local res = IsItemInRange(item, "target")
+        local correct = res ~= nil and (exactRange <= range) == res
+        if not correct or verbose then
+          print(MAJOR_VERSION .. ": |c" .. color .. tostring(item) .. ": " .. tostring(name) .. "|r: " .. tostring(range) .. "yd: " .. (res == nil and "|cffed0000" or correct and "|cff00ed00" or "|cffff8800") .. tostring(res))
+        end
+      end
+    end
+  end
+end
+
+function lib:checkSpells(spellList, verbose, color)
+  if not spellList then
+    return
+  end
+  color = color or "ffffffff"
+  for i = 1, #spellList do
+    local sid = spellList[i]
+    local name, _, _, _, minRange, range = GetSpellInfo(sid)
+    if (not name) or (name == "") or not range then
+      print(MAJOR_VERSION .. ": |c" .. color .. tostring(sid) .. "|r: " .. tostring(range) .. "yd: |cffeda500invalid spell id|r")
+    else
+      local spellIdx = self:findSpellIndex(sid)
+      if not spellIdx then
+        print(
+          MAJOR_VERSION
+            .. ": |c"
+            .. color
+            .. tostring(sid)
+            .. ": "
+            .. tostring(name)
+            .. "|r: "
+            .. tostring(minRange)
+            .. "-"
+            .. tostring(range)
+            .. "yd: |cffeda500not in spellbook|r"
+        )
+      else
+        local res = IsSpellBookItemInRange(spellIdx, BOOKTYPE_SPELL, "target")
+        if res == nil or verbose then
+          if res == nil then
+            res = "|cffed0000nil|r"
+          end
+          print(MAJOR_VERSION .. ": |c" .. color .. tostring(sid) .. ": " .. tostring(name) .. "|r: " .. tostring(minRange) .. "-" .. tostring(range) .. "yd: " .. tostring(res))
+        end
+      end
+    end
+  end
+end
+
+function lib:checkAllItems()
+  print(MAJOR_VERSION .. ": Checking FriendItems...")
+  self:checkItems(FriendItems, true, FriendColor)
+  print(MAJOR_VERSION .. ": Checking HarmItems...")
+  self:checkItems(HarmItems, true, HarmColor)
+end
+
+function lib:checkAllSpells()
+  local _, playerClass = UnitClass("player")
+  print(MAJOR_VERSION .. ": Checking FriendSpells: " .. playerClass)
+  self:checkSpells(FriendSpells[playerClass], true, FriendColor)
+  print(MAJOR_VERSION .. ": Checking HarmSpells..." .. playerClass)
+  self:checkSpells(HarmSpells[playerClass], true, HarmColor)
+end
+
+local function dumpCheckerList(checkerList)
+  for _, rc in ipairs(checkerList) do
+    if rc.minRange then
+      print(rc.minRange .. "-" .. rc.range .. ": " .. rc.info)
+    else
+      print(rc.range .. ": " .. rc.info)
+    end
+  end
+end
+
+function lib:checkAllCheckers()
+  if not UnitExists("target") then
+    print(MAJOR_VERSION .. ": Invalid unit, cannot check")
+    return
+  end
+  local _, playerClass = UnitClass("player")
+  if UnitCanAttack("player", "target") then
+    print(MAJOR_VERSION .. ": Harm checker list: " .. playerClass)
+    dumpCheckerList(self.harmRC)
+    print(MAJOR_VERSION .. ": Checking HarmCheckers: " .. playerClass)
+    self:checkItems(HarmItems)
+    self:checkSpells(HarmSpells[playerClass])
+  elseif UnitCanAssist("player", "target") then
+    print(MAJOR_VERSION .. ": Friend checker list: " .. playerClass)
+    dumpCheckerList(self.friendRC)
+    print(MAJOR_VERSION .. ": Checking FriendCheckers: ")
+    self:checkItems(FriendItems)
+    self:checkSpells(FriendSpells[playerClass])
+  else
+    print(MAJOR_VERSION .. ": Misc checker list: " .. playerClass)
+    dumpCheckerList(self.miscRC)
+    print(MAJOR_VERSION .. ": Misc unit, cannot check")
+    return
+  end
+  print(MAJOR_VERSION .. ": done.")
+end
+
+local function logMeasurementChange(t, t0, key, last, curr)
+  local d = 0
+  local scale = 1240
+  if t0 then
+    local dx = scale * (t.x - t0.x)
+    local dy = scale * (t.y - t0.y)
+    d = _G.sqrt(dx * dx + dy * dy)
+  end
+  print(MAJOR_VERSION .. ": t=" .. ("%.4f"):format(t.stamp) .. ": d=" .. ("%.4f"):format(d) .. ": " .. tostring(key) .. ": " .. tostring(last) .. " ->  " .. tostring(curr))
+end
+
+local GetPlayerMapPosition = GetPlayerMapPosition
+  or function(unit)
+    local map = C_Map.GetBestMapForUnit(unit)
+    local pos = C_Map.GetPlayerMapPosition(map, unit)
+    return pos:GetXY()
+  end
+function lib:updateMeasurements()
+  local now = GetTime() - self.measurementStart
+  local x, y = GetPlayerMapPosition("player")
+  local t0 = self.measurements[0]
+  local t = self.measurements[now]
+  local unit = self.measurementUnit
+  for name, id in pairs(self.spellsToMeasure) do
+    local key = "spell: " .. name
+    local last = self.lastMeasurements[key]
+    local curr = (IsSpellBookItemInRange(id, BOOKTYPE_SPELL, unit) == 1) and true or false
+    if last == nil or last ~= curr then
+      if not t then
+        t = {}
+        t.x, t.y, t.stamp, t.states = x, y, now, {}
+        self.measurements[now] = t
+      end
+      logMeasurementChange(t, t0, key, last, curr)
+      t.states[key] = curr
+      self.lastMeasurements[key] = curr
+    end
+  end
+  for name, item in pairs(self.itemsToMeasure) do
+    local key = "item: " .. name
+    local last = self.lastMeasurements[key]
+    local curr = IsItemInRange(item, unit) and true or false
+    if last == nil or last ~= curr then
+      if not t then
+        t = {}
+        t.x, t.y, t.stamp, t.states = x, y, now, {}
+        self.measurements[now] = t
+      end
+      logMeasurementChange(t, t0, key, last, curr)
+      t.states[key] = curr
+      self.lastMeasurements[key] = curr
+    end
+  end
+  if not InCombatLockdownRestriction(unit) then
+    for i, v in pairs(DefaultInteractList) do
+      local key = "interact: " .. i
+      local last = self.lastMeasurements[key]
+      local curr = CheckInteractDistance(unit, i) and true or false
+      if last == nil or last ~= curr then
+        if not t then
+          t = {}
+          t.x, t.y, t.stamp, t.states = x, y, now, {}
+          self.measurements[now] = t
+        end
+        logMeasurementChange(t, t0, key, last, curr)
+        t.states[key] = curr
+        self.lastMeasurements[key] = curr
+      end
+    end
+  end
+end
+
+local debugprofilestop = debugprofilestop
+function lib:speedTest(numBatches, numIterationsPerBatch)
+  if not UnitExists("target") then
+    print(MAJOR_VERSION .. ": Invalid unit, cannot check")
+    return
+  end
+
+  numBatches = numBatches or 10000
+  numIterationsPerBatch = numIterationsPerBatch or 1
+
+  local min, max, total = 999999, 0, 0
+  for b = 1, numBatches do
+    resetRangeCache()
+    local start = debugprofilestop()
+    for i = 1, numIterationsPerBatch do
+      self:getRange("target")
+    end
+    local duration = debugprofilestop() - start
+
+    if duration < min then
+      min = duration
+    end
+    if duration > max then
+      max = duration
+    end
+    total = total + duration
+  end
+
+  local minRange, maxRange = self:getRange("target")
+
+  print(string.format("SpeedTest: numBatches = %d, numIterationsPerBatch = %d", numBatches, numIterationsPerBatch))
+  print(string.format("  Range: min = %d, max = %d", minRange, maxRange))
+  print(string.format("  Time per batch: min = %f, max = %f, total = %f, avg = %f", min, max, total, total / numBatches))
+end
+
+-- >> DEBUG STUFF
+--@end-do-not-package@
+
+-- << load-time initialization
 
 function lib:activate()
   if not self.frame then
     local frame = CreateFrame("Frame")
     self.frame = frame
 
-    RegisterEventIfValid(frame, "GET_ITEM_INFO_RECEIVED")
-    RegisterEventIfValid(frame, "ACTIONBAR_SLOT_CHANGED")
-    RegisterEventIfValid(frame, "LEARNED_SPELL_IN_TAB")
-    RegisterEventIfValid(frame, "LEARNED_SPELL_IN_SKILL_LINE")
-    RegisterEventIfValid(frame, "CHARACTER_POINTS_CHANGED")
-    RegisterEventIfValid(frame, "SPELLS_CHANGED")
+    frame:RegisterEvent("CHARACTER_POINTS_CHANGED")
+    frame:RegisterEvent("SPELLS_CHANGED")
 
-    if isEra or isCata then
-      RegisterEventIfValid(frame, "CVAR_UPDATE")
+    if C_EventUtils and C_EventUtils.IsEventValid("LEARNED_SPELL_IN_TAB") then
+      frame:RegisterEvent("LEARNED_SPELL_IN_TAB")
     end
 
-    RegisterEventIfValid(frame, "PLAYER_TALENT_UPDATE")
+    if C_EventUtils and C_EventUtils.IsEventValid("PLAYER_TALENT_UPDATE") then
+      frame:RegisterEvent("PLAYER_TALENT_UPDATE")
+    end
+
+    if (isEra or isTBC or isWrath or isCata or isForever) then
+      frame:RegisterEvent("CVAR_UPDATE")
+    end
 
     local _, playerClass = UnitClass("player")
     if playerClass == "MAGE" or playerClass == "SHAMAN" then
