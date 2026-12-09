@@ -123,7 +123,7 @@ local function SendCommMessage(prefix, channel, target, opcode, ...)
 
     message = opcode .. "|" .. message;
 
-    LootReserve:SendCommMessage(prefix, message, channel, target and LootReserve:Player(target, true) or nil, "ALERT");
+    LootReserve:SendCommMessage(prefix, message, channel, target and LootReserve:Player(target) or nil, "ALERT");
 
     return message;
 end

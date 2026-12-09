@@ -6,52 +6,58 @@
 		</Size>
 		<Layers>
 			<Layer level="BACKGROUND">
-				<Texture parentKey="LeftDisabled" file="Interface\PaperDollInfoFrame\UI-Character-ActiveTab">
+				<Texture parentKey="LeftActive" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-ActiveTab.png">
 					<Size x="20" y="32" />
 					<Anchors>
 						<Anchor point="TOPLEFT" x="0" y="5" />
 					</Anchors>
 					<TexCoords left="0" right="0.15625" top="0" bottom="1" />
 				</Texture>
-				<Texture parentKey="MiddleDisabled" file="Interface\PaperDollInfoFrame\UI-Character-ActiveTab">
-					<Size x="88" y="32" />
-					<Anchors>
-						<Anchor point="LEFT" relativeKey="$parent.LeftDisabled" relativePoint="RIGHT" />
-					</Anchors>
-					<TexCoords left="0.15625" right="0.84375" top="0" bottom="1" />
-				</Texture>
-				<Texture parentKey="RightDisabled" file="Interface\PaperDollInfoFrame\UI-Character-ActiveTab">
+				<Texture parentKey="RightActive" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-ActiveTab.png">
 					<Size x="20" y="32" />
 					<Anchors>
-						<Anchor point="LEFT" relativeKey="$parent.MiddleDisabled" relativePoint="RIGHT" />
+						<Anchor point="TOPRIGHT" x="0" y="5" />
 					</Anchors>
 					<TexCoords left="0.84375" right="1" top="0" bottom="1" />
 				</Texture>
-				<Texture parentKey="Left" file="Interface\PaperDollInfoFrame\UI-Character-InActiveTab">
+				<Texture parentKey="MiddleActive" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-ActiveTab.png">
+					<Size x="88" y="32" />
+					<Anchors>
+						<Anchor point="LEFT" relativeKey="$parent.LeftActive" relativePoint="RIGHT" />
+						<Anchor point="RIGHT" relativeKey="$parent.RightActive" relativePoint="LEFT" />
+					</Anchors>
+					<TexCoords left="0.15625" right="0.84375" top="0" bottom="1" />
+				</Texture>
+				<Texture parentKey="Left" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-InActiveTab.png">
 					<Size x="20" y="32" />
 					<Anchors>
 						<Anchor point="TOPLEFT" x="0" y="1" />
 					</Anchors>
 					<TexCoords left="0" right="0.15625" top="0" bottom="1" />
 				</Texture>
-				<Texture parentKey="Middle" file="Interface\PaperDollInfoFrame\UI-Character-InActiveTab">
+				<Texture parentKey="Right" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-InActiveTab.png">
+					<Size x="20" y="32" />
+					<Anchors>
+						<Anchor point="TOPRIGHT" x="0" y="1" />
+					</Anchors>
+					<TexCoords left="0.84375" right="1" top="0" bottom="1" />
+				</Texture>
+				<Texture parentKey="Middle" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-InActiveTab.png">
 					<Size x="88" y="32" />
 					<Anchors>
 						<Anchor point="LEFT" relativeKey="$parent.Left" relativePoint="RIGHT" />
+						<Anchor point="RIGHT" relativeKey="$parent.Right" relativePoint="LEFT" />
 					</Anchors>
 					<TexCoords left="0.15625" right="0.84375" top="0" bottom="1" />
-				</Texture>
-				<Texture parentKey="Right" file="Interface\PaperDollInfoFrame\UI-Character-InActiveTab">
-					<Size x="20" y="32" />
-					<Anchors>
-						<Anchor point="LEFT" relativeKey="$parent.Middle" relativePoint="RIGHT" />
-					</Anchors>
-					<TexCoords left="0.84375" right="1" top="0" bottom="1" />
 				</Texture>
 			</Layer>
 		</Layers>
 		<Scripts>
 			<OnLoad>
+				self.LeftDisabled   = self.LeftActive;
+				self.MiddleDisabled = self.MiddleActive;
+				self.RightDisabled  = self.RightActive;
+				
 				self.selectedTextY = 4;
 				self:SetFrameLevel(self:GetFrameLevel() + 4);
 				if LootReserve:GetCurrentExpansion() >= 3 then
@@ -73,7 +79,7 @@
 				LootReserve.Server:OnWindowTabClick(self);
 			</OnClick>
 		</Scripts>
-		<HighlightTexture parentKey="HighlightTexture" file="Interface\PaperDollInfoFrame\UI-Character-Tab-RealHighlight" alphaMode="ADD">
+		<HighlightTexture parentKey="HighlightTexture" file="Interface\AddOns\LootReserve\Assets\Textures\Interface\PaperDollInfoFrame\UI-Character-Tab-RealHighlight.png" alphaMode="ADD">
 			<Anchors>
 				<Anchor point="TOPLEFT">
 					<Offset>
@@ -766,7 +772,7 @@
 									return self:SetState(UnitIsVisible(unit) and "Follow" or "Travel", true, false);
 								end
 								
-								if not UnitInPhase(unit) then
+								if not LootReserve:UnitInPhase(unit) then
 									return self:SetState(format("%s: %s", "Phased", distText), false, false);
 								end
 								
@@ -878,7 +884,7 @@
 									
 									if min &lt;= 8 then
 										LootReserve:PickupContainerItem(bag, slot);
-										DropItemOnUnit(unit);
+										LootReserve:DropItemOnUnit(unit);
 										C_Timer.After(1, function() ClearCursor(); end);
 									else
 										if min &lt;= 28 then
@@ -891,7 +897,7 @@
 								else
 									if LootReserve:CheckInteractDistance(unit, 2) then
 										LootReserve:PickupContainerItem(bag, slot);
-										DropItemOnUnit(unit);
+										LootReserve:DropItemOnUnit(unit);
 										C_Timer.After(1, function() ClearCursor(); end);
 									else
 										if LootReserve:CheckInteractDistance(unit, 4) then
@@ -1795,7 +1801,7 @@
 												table.insert(bagMenus, bagMenu);
 												for slot = 1, slots do
 													local containerInfo = LootReserve:GetContainerItemInfo(bag, slot);
-													if containerInfo and strfind(containerInfo.hyperlink, "^[^:]-item:") and (not C_Item.IsBound(ItemLocation:CreateFromBagAndSlot(bag, slot)) or LootReserve:IsItemSoulboundTradeable(bag, slot)) then
+													if containerInfo and strfind(containerInfo.hyperlink, "Hitem:") and (not C_Item.IsBound(ItemLocation:CreateFromBagAndSlot(bag, slot)) or LootReserve:IsItemSoulboundTradeable(bag, slot)) then
 														table.insert(bagMenu, MakeItem(containerInfo.stackCount, LootReserve.ItemCache:Item(containerInfo.hyperlink), containerInfo.iconFileID));
 													end
 												end
@@ -1809,7 +1815,7 @@
 											table.insert(bagMenus, bagMenu);
 											for slot = 1, 32 do
 												local containerInfo = LootReserve:GetContainerItemInfo(bag, slot);
-												if containerInfo and strfind(containerInfo.hyperlink, "^[^:]-item:") and LootReserve:IsTradeableItem(bag, slot) then
+												if containerInfo and strfind(containerInfo.hyperlink, "Hitem:") and LootReserve:IsTradeableItem(bag, slot) then
 													table.insert(bagMenu, MakeItem(containerInfo.stackCount, LootReserve.ItemCache:Item(containerInfo.hyperlink), containerInfo.iconFileID));
 												end
 											end
@@ -1882,7 +1888,7 @@
 												local itemID = GetLootSlotInfo(i);
 												if itemID then
 													local itemLink = GetLootSlotLink(i);
-													if itemLink and itemLink:find("^[^:]-item:%d") then -- GetLootSlotLink() sometimes returns "|Hitem:::::::::70:::::::::[]"
+													if itemLink and itemLink:find("Hitem:%d") then -- GetLootSlotLink() sometimes returns "|Hitem:::::::::70:::::::::[]"
 														local item = LootReserve.ItemCache:Item(itemLink);
 														if not LootReserve.Server.Settings.RecentLootBlacklist[item:GetID()] and not LootReserve.Data.RecentLootBlacklist[item:GetID()] then
 															if currentLootOffset == 0 then
@@ -3141,9 +3147,26 @@
 				self.Menu = LootReserve.LibDD:Create_UIDropDownMenu(nil, self);
 				self.Menu:Hide();
 				
+				if LootReserve:IsForever() then
+					self.TabSession:SetText("  Setup  ");
+					self.TabReserves:SetText("  Reserves  ");
+					self.TabRolls:SetText("  Rolls  ");
+				end
+				
 				LootReserve.Server:OnWindowLoad(self);
 			</OnLoad>
 			<OnShow>
+				-- For some reason the TOPLEFT anchor point is being overwritten sometime after load, and setting it here fixes the button spacing.
+				if LootReserve:IsForever() then
+					self.TabReserves:ClearAllPoints();
+					self.TabReserves:SetPoint("LEFT", self.TabSession, "RIGHT", -15, 0);
+					self.TabReserves:SetPoint("TOPLEFT", self.TabSession, "TOPRIGHT", -15, 0);
+					
+					self.TabRolls:ClearAllPoints();
+					self.TabRolls:SetPoint("LEFT", self.TabReserves, "RIGHT", -15, 0);
+					self.TabRolls:SetPoint("TOPLEFT", self.TabReserves, "TOPRIGHT", -15, 0);
+				end
+				
 				LootReserve.Server:OnWindowShow(self);
 				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN);
 				LootReserve.Server:LoadNewSessionSettings();

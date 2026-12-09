@@ -90,6 +90,10 @@ function LootReserve:GetCurrentExpansion()
     return tonumber(expansion) - 1;
 end
 
+function LootReserve:IsForever()
+    return WOW_PROJECT_ID == WOW_PROJECT_CAMELOT;
+end
+
 function LootReserve:GetAddOnMetadata(...)
     if C_AddOns and C_AddOns.GetAddOnMetadata then
         return C_AddOns.GetAddOnMetadata(...);
@@ -99,7 +103,7 @@ function LootReserve:GetAddOnMetadata(...)
 end
 
 LootReserve.Version = LootReserve:GetAddOnMetadata(addon, "Version");
-LootReserve.SeasonID = C_Seasons.GetActiveSeason();
+LootReserve.SeasonID = C_Seasons and C_Seasons.GetActiveSeason() or nil;
 if LootReserve.SeasonID then
     if LootReserve.SeasonID == Enum.SeasonID.SeasonOfDiscovery then
         LootReserve.MinAllowedVersion = LootReserve:GetAddOnMetadata(addon, "X-Min-Allowed-Version-SoD");
@@ -274,6 +278,12 @@ function LootReserve:RegisterEvent(...)
     if not LootReserve.EventFrame.RegisteredEvents then
         LootReserve.EventFrame.RegisteredEvents = { };
         LootReserve.EventFrame:SetScript("OnEvent", function(self, event, ...)
+            if issecretvalue and event:sub(1, 9) == "CHAT_MSG_" then
+                local text, sender = ...;
+                if issecretvalue(text) or issecretvalue(sender) then
+                    return;
+                end
+            end
             local handlers = self.RegisteredEvents[event];
             if handlers then
                 for _, handler in ipairs(handlers) do
@@ -469,7 +479,7 @@ function LootReserve:SendChatMessage(text, channel, target, skipOnlineCheck)
         channel, target = "WHISPER", LootReserve:Me();
     end
     if target then
-        target = LootReserve:Player(target, true);
+        target = LootReserve:Player(target);
     end
     if target and not LootReserve:IsPlayerOnline(target) and not skipOnlineCheck then return; end
     local function Send(text)
@@ -505,7 +515,7 @@ function LootReserve:SendChatMessage(text, channel, target, skipOnlineCheck)
 end
 
 function LootReserve:IsCrossRealm()
-    return self:GetCurrentExpansion() ~= 0 or not LootReserve.SeasonID;
+    return not self:IsForever() and (self:GetCurrentExpansion() ~= 0 or not LootReserve.SeasonID);
     -- This doesn't really work, because even in non-connected realms UnitFullName ends up returning your realm name,
     -- and we can't use UnitName either, because that one NEVER returns a realm for "player". WTB good API, 5g.
     --[[
@@ -549,7 +559,15 @@ local function GetRealmFromPlayer(player)
     return realm;
 end
 
-function LootReserve:Player(player)
+function LootReserve:Player(player, foreverSurname)
+    if self:IsForever() then
+        if foreverSurname then
+            return player .. " " .. foreverSurname;
+        else
+            return player;
+        end
+    end
+    
     if not self:IsCrossRealm() then
         return Ambiguate(player, "short");
     end
@@ -687,6 +705,15 @@ function LootReserve:UnitSex(player)
     end);
 end
 
+function LootReserve:UnitInPhase(unit)
+    if UnitInPhase then
+        return UnitInPhase(unit);
+    elseif UnitPhaseReason then
+        return not UnitPhaseReason(unit);
+    end
+    return true;
+end
+
 function LootReserve:GetClassColor(classFilename)
     if self:GetCurrentExpansion() == 0 then
         if CUSTOM_CLASS_COLORS then
@@ -748,8 +775,8 @@ end
 
 local function GetRaidUnitID(player)
     for i = 1, MAX_RAID_MEMBERS do
-        local unit = UnitNameUnmodified("raid" .. i);
-        if unit and LootReserve:IsSamePlayer(LootReserve:Player(unit), player) then
+        local unit, foreverSurname = UnitNameUnmodified("raid" .. i);
+        if unit and LootReserve:IsSamePlayer(LootReserve:Player(unit, foreverSurname), player) then
             return "raid" .. i;
         end
     end
@@ -761,8 +788,8 @@ end
 
 local function GetPartyUnitID(player)
     for i = 1, MAX_PARTY_MEMBERS do
-        local unit = UnitNameUnmodified("party" .. i);
-        if unit and LootReserve:IsSamePlayer(LootReserve:Player(unit), player) then
+        local unit, foreverSurname = UnitNameUnmodified("party" .. i);
+        if unit and LootReserve:IsSamePlayer(LootReserve:Player(unit, foreverSurname), player) then
             return "party" .. i;
         end
     end
@@ -906,9 +933,27 @@ function LootReserve:ShouldScanKeyring()
     return LootReserve:GetCurrentExpansion() < 3 and LootReserve.SeasonID == 2 and _G.KeyRingButtonIDToInvSlotID and true or false;
 end
 
+function LootReserve:HookItemTooltips(handler)
+    local tooltips = { };
+    for _, tooltip in ipairs({GameTooltip, ItemRefTooltip, ItemRefShoppingTooltip1, ItemRefShoppingTooltip2, ShoppingTooltip1, ShoppingTooltip2}) do
+        tooltips[tooltip] = true;
+    end
+    if GameTooltip:HasScript("OnTooltipSetItem") then
+        for tooltip in pairs(tooltips) do
+            tooltip:HookScript("OnTooltipSetItem", handler);
+        end
+    elseif TooltipDataProcessor then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
+            if tooltips[tooltip] then
+                handler(tooltip);
+            end
+        end);
+    end
+end
+
 local function CacheBagSlot(self, bag, slot, i)
     local containerInfo = LootReserve:GetContainerItemInfo(bag, slot);
-    if containerInfo and strfind(containerInfo.hyperlink, "^[^:]-item:") then -- only cache items (not battlepets)
+    if containerInfo and strfind(containerInfo.hyperlink, "Hitem:") then -- only cache items (not battlepets)
         if i then
             table.insert(self.BagCache, i, {bag = bag, slot = slot, item = self.ItemCache:Item(containerInfo.hyperlink), quantity = containerInfo.stackCount, locked = containerInfo.isLocked, tradeTime = self:GetSoulboundTradeableDuration(bag, slot)});
         else
@@ -939,7 +984,7 @@ local function CheckBagCache(self)
     end
     if not self.BagCache then
         self.BagCache = { };
-        for bag = 0, NUM_BAG_SLOTS do
+        for bag = 0, (Enum.BagIndex.ReagentBag or NUM_BAG_SLOTS) do
             for slot = 1, LootReserve:GetContainerNumSlots(bag) do
                 CacheBagSlot(self, bag, slot);
             end
@@ -962,6 +1007,14 @@ end
 
 function LootReserve:WipeBagCache()
     self.BagCache = nil;
+end
+
+function LootReserve:GetItemCount(...)
+    if C_Item and C_Item.GetItemCount then
+        return C_Item.GetItemCount(...);
+    else
+        return GetItemCount(...);
+    end
 end
 
 function LootReserve:GetTradeableItemCount(itemOrID, includeLoot)
@@ -1134,6 +1187,14 @@ function LootReserve:PutItemInTrade(bag, slot)
     return false;
 end
 
+function LootReserve:DropItemOnUnit(unit)
+    if C_Item and C_Item.DropItemOnUnit then
+        C_Item.DropItemOnUnit(unit);
+    else
+        DropItemOnUnit(unit);
+    end
+end
+
 function LootReserve:GetItemDescription(itemID, noTokenRedirect)
     local item = LootReserve.ItemCache:Item(itemID);
     if not item:Cache():IsCached() then return; end
@@ -1221,7 +1282,7 @@ function LootReserve:CanUseCoords()
 end
 
 function LootReserve:CanUseDBMLocator(unitID)
-    return DBM and DBM.ReleaseRevision > 20220618000000 and self:CanUseCoords() and UnitIsVisible(unitID) and true or false;
+    return DBM and DBM.HudMap and DBM.ReleaseRevision > 20220618000000 and self:CanUseCoords() and UnitIsVisible(unitID) and true or false;
 end
 
 function LootReserve:GetContinent(unitID)

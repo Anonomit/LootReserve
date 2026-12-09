@@ -59,6 +59,7 @@ local SEASON_OF_DISCOVERY_PHASE = 1.5;
 
 local EXPANSION_PHASE
 local IS_SOD = LootReserve.SeasonID == Enum.SeasonID.SeasonOfDiscovery
+local IS_FOREVER = LootReserve:IsForever();
 
 if IS_SOD then
     EXPANSION_PHASE = SEASON_OF_DISCOVERY_PHASE;
@@ -131,6 +132,61 @@ LootReserve.Data =
                 { Name = "Custom Items", Custom = true },
             },
         },
+        
+        
+        -- Forever
+        
+        [60010] = Ternary(IS_FOREVER, {
+            Name = "Barrow Deeps",
+            ButtonName = "[10] Barrow Deeps",
+            NameShort = "BD",
+            Color = LootReserve.Constants.Colors.Size10,
+            Expansion = 0,
+            Children =
+            Squish{
+                {
+                    Name = "???",
+                    Loot = {
+                        275478, 0,
+                    },
+                },
+            },
+        }),
+        
+        [60020] = Ternary(IS_FOREVER, {
+            Name = "Hyjal Summit",
+            ButtonName = "[20] Hyjal Summit",
+            NameShort = "Hyjal",
+            Color = LootReserve.Constants.Colors.Size20,
+            Expansion = 0,
+            Children =
+            Squish{
+                {
+                    Name = "???",
+                    Loot = {
+                        274560, 0,
+                    },
+                },
+            },
+        }),
+        
+        [60030] = Ternary(IS_FOREVER, {
+            Name = "Onyxia",
+            ButtonName = "[40] Onyxia",
+            NameShort = "Ony",
+            Color = LootReserve.Constants.Colors.Size40Tiny,
+            Expansion = 0,
+            Children =
+            Squish{
+                {
+                    Name = "Onyxia",
+                    Loot = {
+                        286290, 0,
+                    },
+                },
+            },
+        }),
+        
         
         
         -- Season of Discovery
@@ -2576,7 +2632,7 @@ LootReserve.Data =
         
         -- Classic
         
-        [1005] = Ternary(not IS_SOD, {
+        [1005] = Ternary(not IS_FOREVER and not IS_SOD, {
             Name = "World Bosses",
             ButtonName = "[40] World Bosses",
             NameShort = "Wboss",
@@ -2667,7 +2723,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1020] = Ternary(not IS_SOD, {
+        [1020] = Ternary(not IS_FOREVER and not IS_SOD, {
             Sort = 1009,
             Name = "Onyxia",
             ButtonName = "[40] Onyxia",
@@ -2700,7 +2756,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1010] = Ternary(not IS_SOD, {
+        [1010] = Ternary(not IS_FOREVER and not IS_SOD, {
             Name = "Molten Core",
             ButtonName = "[40] Molten Core",
             NameShort = "MC",
@@ -2911,7 +2967,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1030] = Ternary(not IS_SOD, {
+        [1030] = Ternary(not IS_FOREVER and not IS_SOD, {
             Name = "Blackwing Lair",
             ButtonName = "[40] Blackwing Lair",
             NameShort = "BWL",
@@ -3052,7 +3108,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1040] = Ternary(EXPANSION_PHASE < 4.0 and not IS_SOD, {
+        [1040] = Ternary(not IS_FOREVER and EXPANSION_PHASE < 4.0 and not IS_SOD, {
             Name = "Zul'Gurub",
             ButtonName = "[20] Zul'Gurub",
             NameShort = "ZG",
@@ -3235,7 +3291,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1050] = Ternary(not IS_SOD, {
+        [1050] = Ternary(not IS_FOREVER and not IS_SOD, {
             Name = "Ruins of Ahn'Qiraj",
             ButtonName = "[20] Ruins of Ahn'Qiraj",
             NameShort = "AQ20",
@@ -3383,7 +3439,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1060] = Ternary(not IS_SOD, {
+        [1060] = Ternary(not IS_FOREVER and not IS_SOD, {
             Name = "Temple of Ahn'Qiraj",
             ButtonName = "[40] Temple of Ahn'Qiraj",
             NameShort = "AQ40",
@@ -3582,7 +3638,7 @@ LootReserve.Data =
                 },
             },
         }),
-        [1070] = Ternary(not IS_SOD and EXPANSION_PHASE < 3.0, {
+        [1070] = Ternary(not IS_FOREVER and not IS_SOD and EXPANSION_PHASE < 3.0, {
             Name = "Naxxramas",
             ButtonName = "[40] Naxxramas",
             NameShort = "Naxx 40",
@@ -5112,9 +5168,8 @@ LootReserve.Data =
                         34351, 34350, 0,
                         35733, 0,
                         34347, 34348, 34349, 34183, 34346, 0,
-                        35273, 0,
                         32228, 32231, 32229, 32249, 32230, 32227, 0,
-                        34664, 0,
+                        34664, 32897, 0,
                     },
                 },
                 { Separator = true },

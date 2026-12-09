@@ -746,7 +746,7 @@ function LootReserve.Server:Load()
     -- 2024-03-09: Purge LootReserve.Server.RecentLoot of any non-item hyperlinks
     if versionSave < "2024-03-09" then
         for i = #self.RecentLoot, 1, -1 do
-            if not string.find(self.RecentLoot[i], "^[^:]-item:") then
+            if not string.find(self.RecentLoot[i], "Hitem:") then
                 table.remove(self.RecentLoot, i)
             end
         end
@@ -1124,7 +1124,7 @@ function LootReserve.Server:PrepareLootTracking()
                 end
             end
         end
-        if not strfind(itemLink, "^[^:]-item:") then
+        if not strfind(itemLink, "Hitem:") then
             return;
         end
         looter = LootReserve:Player(looter);
@@ -1157,10 +1157,12 @@ function LootReserve.Server:PrepareLootTracking()
         self.RecentLootAttempts = { };
         -- best guess at what object the player is looting. won't work for chests
         local guid = UnitExists("target") and UnitIsDead("target") and not UnitIsFriend("player", "target") and UnitGUID("target") or "CHEST";
-        if self.LootedCorpses[guid] then
-            return;
-        else
-            self.LootedCorpses[guid] = true;
+        if not (issecretvalue and issecretvalue(guid)) then
+            if self.LootedCorpses[guid] then
+                return;
+            else
+                self.LootedCorpses[guid] = true;
+            end
         end
         for lootSlot = 1, GetNumLootItems() do
             if GetLootSlotType(lootSlot) == 1 then -- loot slot contains item, not currency/empty
@@ -1419,12 +1421,7 @@ function LootReserve.Server:PrepareSession()
                 end
             end
         end
-        GameTooltip             : HookScript("OnTooltipSetItem", OnTooltipSetHyperlink);
-        ItemRefTooltip          : HookScript("OnTooltipSetItem", OnTooltipSetHyperlink);
-        ItemRefShoppingTooltip1 : HookScript("OnTooltipSetItem", OnTooltipSetHyperlink);
-        ItemRefShoppingTooltip2 : HookScript("OnTooltipSetItem", OnTooltipSetHyperlink);
-        ShoppingTooltip1        : HookScript("OnTooltipSetItem", OnTooltipSetHyperlink);
-        ShoppingTooltip2        : HookScript("OnTooltipSetItem", OnTooltipSetHyperlink);
+        LootReserve:HookItemTooltips(OnTooltipSetHyperlink);
     end
 
     if self.CurrentSession.Settings.ChatFallback and not self.ChatFallbackRegistered then
@@ -4088,12 +4085,14 @@ function LootReserve.Server:MasterLootItem(item, player, multipleWinners)
                         gapExists = true;
                     elseif LootReserve:IsSamePlayer(GetMasterLootCandidate(pending.ItemIndex, playerIndex), pending.Player) then
                         GiveMasterLoot(pending.ItemIndex, playerIndex);
-                        MasterLooterFrame:Hide();
+                        if MasterLooterFrame and MasterLooterFrame:IsShown() then
+                            MasterLooterFrame:Hide();
+                        end
                         return;
                     end
                 end
                 if MasterLooterFrame and MasterLooterFrame:IsShown() then
-                   MasterLooterFrame:Hide(); 
+                    MasterLooterFrame:Hide();
                 end
                 LootReserve:ShowError("Failed to masterloot %s to %s: Player is not a masterloot candidate for this item", pending.Link, LootReserve:ColoredPlayer(pending.Player));
             end
@@ -4135,13 +4134,18 @@ function LootReserve.Server:MasterLootItem(item, player, multipleWinners)
     end
     LootReserve:ShowError("Failed to masterloot %s to %s: looting UI is closed or the item was not found in the loot", link, LootReserve:ColoredPlayer(player));
     ]]
-    local lootIcon, lootName, lootQuantity, _, lootQuality = GetLootSlotInfo(itemIndex);
-    local fake = LootReserveRollFakeMasterLoot;
-    fake.slot = itemIndex;
-    fake.quality = lootQuality;
-    fake.Text:SetText(lootName); -- May differ from item record name due to RandomProperties and RandomSuffix
-    fake.IconTexture:SetTexture(lootIcon);
-    LootButton_OnClick(fake, "LeftButton"); -- Now wait for OPEN_MASTER_LOOT_LIST/UPDATE_MASTER_LOOT_LIST
+    if LootButton_OnClick then
+        local lootIcon, lootName, lootQuantity, _, lootQuality = GetLootSlotInfo(itemIndex);
+        local fake = LootReserveRollFakeMasterLoot;
+        fake.slot = itemIndex;
+        fake.quality = lootQuality;
+        fake.Text:SetText(lootName); -- May differ from item record name due to RandomProperties and RandomSuffix
+        fake.IconTexture:SetTexture(lootIcon);
+        LootButton_OnClick(fake, "LeftButton"); -- Now wait for OPEN_MASTER_LOOT_LIST/UPDATE_MASTER_LOOT_LIST
+    else
+        LootSlot(itemIndex); -- Now wait for OPEN_MASTER_LOOT_LIST/UPDATE_MASTER_LOOT_LIST
+    end
+    
 end
 
 function LootReserve.Server:WhisperPlayerWithoutReserves(player)
