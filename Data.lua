@@ -52,6 +52,7 @@ MoP:
 
 -- Loot tables depend on this setting
 -- Changing it demands a new required addon version in the TOC file
+local FOREVER_PHASE             = 1.0;
 local CLASSIC_PHASE             = 5.5;
 local ANNIVERSARY_PHASE         = 2.3;
 local CLASSIC_ERA_PHASE         = 1.5;
@@ -61,7 +62,9 @@ local EXPANSION_PHASE
 local IS_SOD = LootReserve.SeasonID == Enum.SeasonID.SeasonOfDiscovery
 local IS_FOREVER = LootReserve:IsForever();
 
-if IS_SOD then
+if IS_FOREVER then
+    EXPANSION_PHASE = FOREVER_PHASE;
+elseif IS_SOD then
     EXPANSION_PHASE = SEASON_OF_DISCOVERY_PHASE;
 elseif LootReserve.SeasonID == Enum.SeasonID.Fresh or LootReserve.SeasonID == 125 then
     EXPANSION_PHASE = ANNIVERSARY_PHASE;
@@ -136,6 +139,7 @@ LootReserve.Data =
         
         -- Forever
         
+        -- Barrow Deeps
         [60010] = Ternary(IS_FOREVER, {
             Name = "Barrow Deeps",
             ButtonName = "[10] Barrow Deeps",
@@ -145,14 +149,119 @@ LootReserve.Data =
             Children =
             Squish{
                 {
-                    Name = "???",
+                    Name = "Chillhowl",
                     Loot = {
-                        275478, 0,
+                        278615, 278607, 278616, 278656, 278611, 278657, 279493, 0,
+                        18204, 0,
+                        278555, 278666, 0,
+                        277172, 0,
+                    },
+                },
+                {
+                    Name = "Khalith the Dreadspinner",
+                    Loot = {
+                        278659, 278934, 278935, 278660, 278936, 278942, 278938, 279496, 0,
+                        278939, 0,
+                        278664, 0,
+                        277174, 0,
+                    },
+                },
+                {
+                    Name = "Amethrax",
+                    Loot = {
+                        278662, 278663, 279494, 278914, 278918, 278919, 278920, 0,
+                        278921, 0,
+                        278614, 278658, 0,
+                        277179, 0,
+                    },
+                },
+                {
+                    Name = "Elder Tangleclaw",
+                    Loot = {
+                        278958, 278947, 278959, 279497, 278961, 278960, 0,
+                        278962, 278963, 0,
+                        278668, 278669, 0,
+                        277175, 0,
+                    },
+                },
+                {
+                    Name = "Well of Sorrow",
+                    Loot = {
+                        279495, 278928, 278929, 278930, 278931, 278932, 0,
+                        278933, 278927, 0,
+                        278667, 278661, 0,
+                        277178, 0,
+                    },
+                },
+                {
+                    Name = "Ravus and Darlissa",
+                    Loot = {
+                        
+                    },
+                },
+                {
+                    Name = "Del'lynar Songwood",
+                    Loot = {
+                        
+                    },
+                },
+                {
+                    Name = "Sonya Darkhallow",
+                    Loot = {
+                        
+                    },
+                },
+                { Separator = true },
+                {
+                    Name = "Trash",
+                    Loot = {
+                        279511, 0,
+                        279512, 0,
+                        278991, 278992, 0,
+                        275985, 0,
+                    },
+                },
+                { Separator = true },
+                { Name = "Recipes", Header = true },
+                {
+                    Name = "Tailoring",
+                    IndentType = 1,
+                    Loot = {
+                        279318, 279319, 279316, 0,
+                    },
+                },
+                {
+                    Name = "Leatherworking",
+                    IndentType = 1,
+                    Loot = {
+                        279301, 279303, 279304, 279302, 279305, 0,
+                        279307, 0,
+                    },
+                },
+                {
+                    Name = "Blacksmithing",
+                    IndentType = 1,
+                    Loot = {
+                        279311, 279308, 279310, 279314, 279309, 279313, 0,
+                    },
+                },
+                {
+                    Name = "Engineering",
+                    IndentType = 1,
+                    Loot = {
+                        279322, 279321, 0,
+                    },
+                },
+                {
+                    Name = "Enchanting",
+                    IndentType = 1,
+                    Loot = {
+                        18259, 279295, 279299, 279298, 0,
                     },
                 },
             },
         }),
-        
+        -- Hyjal Summit
         [60020] = Ternary(IS_FOREVER, {
             Name = "Hyjal Summit",
             ButtonName = "[20] Hyjal Summit",
@@ -162,14 +271,154 @@ LootReserve.Data =
             Children =
             Squish{
                 {
-                    Name = "???",
+                    Name = "Bandalar",
                     Loot = {
-                        274560, 0,
+                        278210, 278203, 278204, 278211, 278509, 278212, 278496, 278213, 278206, 278205, 278214, 278207, 278513, 0,
+                        278519, 278215, 278208, 0,
+                        278209, 18202, 278202, 0,
+                    },
+                },
+                {
+                    Name = "Time-Lost Battalion",
+                    Loot = {
+                        278520, 278254, 278263, 278255, 278264, 279489, 278257, 278256, 278266, 278268, 278258, 278526, 278267, 0,
+                        278539, 278259, 278269, 0,
+                        278260, 278218, 0,
+                    },
+                },
+                {
+                    Name = "Old Gloomlurker",
+                    Loot = {
+                        278413, 278420, 278508, 278414, 278503, 278421, 278417, 278510, 278422, 278416, 278425, 278424, 278418, 0,
+                        278419, 278426, 278514, 0,
+                        278226, 278227, 0,
+                    },
+                },
+                {
+                    Name = "Kathris the Haunted",
+                    Loot = {
+                        279030, 279029, 279028, 0,
+                        278505, 278449, 278450, 278474, 278445, 0,
+                        278453, 0,
+                        278229, 0,
+                    },
+                },
+                {
+                    Name = "Elder Minderel",
+                    Loot = {
+                        278312, 278541, 278318, 278501, 278542, 278313, 278480, 278319, 278320, 278321, 278314, 278544, 278322, 278315, 0,
+                        278317, 0,
+                        278222, 0,
+                    },
+                },
+                {
+                    Name = "Council of Thorns",
+                    Loot = {
+                        278407, 278457, 278456, 279488, 278409, 278443, 0,
+                        278454, 278447, 0,
+                    },
+                },
+                {
+                    Name = "The Wild King",
+                    Loot = {
+                        279026, 279025, 279024, 0,
+                        279482, 278481, 0,
+                        291869, 280213, 0,
+                        278427, 278477, 0, -- 280207
+                    },
+                },
+                {
+                    Name = "Ancient of Decay",
+                    Loot = {
+                        279484, 278236, 278247, 279485, 278250, 278237, 278497, 278248, 278251, 278238, 278511, 278253, 278239, 279486, 278240, 0,
+                        278270, 278271, 0,
+                        278217, 278216, 0,
+                    },
+                },
+                {
+                    Name = "Sylvestris Dusksong",
+                    Loot = {
+                        278280, 278272, 278274, 278294, 278273, 278295, 278275, 278296, 278537, 278277, 278297, 0,
+                        278547, 278546, 278298, 0,
+                        278278, 278219, 278220, 18203, 0,
+                    },
+                },
+                {
+                    Name = "Gharalis the Abyssal",
+                    Loot = {
+                        278428, 278434, 279491, 278442, 278430, 278435, 278431, 278438, 279492, 278436, 278432, 278545, 278439, 0,
+                        278504, 278433, 0,
+                        278440, 280206, 278228, 0,
+                    },
+                },
+                {
+                    Name = "Anara Chillwind",
+                    Loot = {
+                        279487, 278299, 278306, 278307, 278300, 278301, 278309, 278524, 278302, 278310, 278303, 0,
+                        278304, 278311, 278538, 0,
+                        278221, 278305, 0,
+                    },
+                },
+                {
+                    Name = "Tracker Stillwind",
+                    Loot = {
+                        279042, 279041, 279040, 0,
+                        278389, 278390, 278410, 0,
+                        278412, 0,
+                        16665, 0,
+                    },
+                },
+                {
+                    Name = "Nythus the Dreambound",
+                    Loot = {
+                        278464, 278429, 278473, 278394, 0,
+                        278475, 0,
+                        278405, 0,
+                    },
+                },
+                { Separator = true },
+                {
+                    Name = "Trash",
+                    Loot = {
+                        279514, 279516, 279515, 279517, 0,
+                        279518, 0,
+                        279513, 0,
+                        279519, 0,
+                    },
+                },
+                { Separator = true },
+                { Name = "Recipes", Header = true },
+                {
+                    Name = "Tailoring",
+                    IndentType = 1,
+                    Loot = {
+                        279318, 279315, 279317, 0,
+                    },
+                },
+                {
+                    Name = "Leatherworking",
+                    IndentType = 1,
+                    Loot = {
+                        279302, 279306, 0,
+                    },
+                },
+                {
+                    Name = "Blacksmithing",
+                    IndentType = 1,
+                    Loot = {
+                        279308, 0,
+                    },
+                },
+                {
+                    Name = "Enchanting",
+                    IndentType = 1,
+                    Loot = {
+                        18259, 279299, 279300, 0,
                     },
                 },
             },
         }),
-        
+        -- Onyxia
         [60030] = Ternary(IS_FOREVER, {
             Name = "Onyxia",
             ButtonName = "[40] Onyxia",
@@ -181,7 +430,13 @@ LootReserve.Data =
                 {
                     Name = "Onyxia",
                     Loot = {
-                        286290, 0,
+                        279033, 279032, 279031, 0,
+                        279047, 278548, 278552, 278553, 278549, 0,
+                        17078, 17064, 18205, 18813, 278550, 0,
+                        17067, 228166, 278551, 228165, 17068, 17075, 228162, 0,
+                        18705, 0,
+                        18423, 18422, 0,
+                        17966, 15410, 0,
                     },
                 },
             },
@@ -14445,6 +14700,9 @@ LootReserve.Data =
     -- Items which start a quest that can only be completed one time
     -- It's okay if the item doesn't technically start the quest, as long as the quest can only be started AFTER looting the item
     QuestStarters = {
+        -- Unsullied Owl Statuette
+        [275985] = 97267,
+        
         -- Perfect Blackfathom Pearl
         [209693] = 78916,
         [211452] = 78917,
