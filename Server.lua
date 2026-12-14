@@ -1098,6 +1098,9 @@ function LootReserve.Server:PrepareLootTracking()
     local lootSelf = LootReserve:FormatToRegexp(LOOT_ITEM_SELF);
     local lootSelfMultiple = LootReserve:FormatToRegexp(LOOT_ITEM_SELF_MULTIPLE);
     LootReserve:RegisterEvent("CHAT_MSG_LOOT", function(text)
+        if issecretvalue and issecretvalue(text) then
+            return;
+        end
         if IsMasterLooter() and not self.RecentLootAttempts then
             return;
         end
@@ -1440,6 +1443,9 @@ function LootReserve.Server:PrepareSession()
         
 
         local function ProcessChat(origText, sender, chatType)
+            if issecretvalue and (issecretvalue(origText) or issecretvalue(sender)) then
+                return;
+            end
             local isWhisper = chatType == "CHAT_MSG_WHISPER"
             sender = LootReserve:Player(sender);
             if not self.CurrentSession then return; end;
@@ -3421,6 +3427,9 @@ function LootReserve.Server:PrepareRequestRoll()
         self.RollMatcherRegistered = true;
         local rollMatcher = LootReserve:FormatToRegexp(RANDOM_ROLL_RESULT);
         LootReserve:RegisterEvent("CHAT_MSG_SYSTEM", function(text)
+            if issecretvalue and issecretvalue(text) then
+                return;
+            end
             if self.RequestedRoll then
                 local player, roll, min, max = text:match(rollMatcher);
                 if player and LootReserve:IsCrossRealm() then
@@ -3557,6 +3566,9 @@ function LootReserve.Server:PrepareRequestRoll()
         end);
 
         local function ProcessChat(origText, sender, isPrivateChannel)
+            if issecretvalue and (issecretvalue(origText) or issecretvalue(sender)) then
+                return;
+            end
             if not self.RequestedRoll then return end
             sender = LootReserve:Player(sender);
 
@@ -3617,6 +3629,9 @@ function LootReserve.Server:PrepareRequestRoll()
         for _, eventName in ipairs(chatTypes) do
             local savedType = eventName:gsub("CHAT_MSG_", "");
             LootReserve:RegisterEvent(eventName, function(text, sender)
+                if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then
+                    return;
+                end
                 if self.RequestedRoll then
                     local player = LootReserve:Player(sender);
                     

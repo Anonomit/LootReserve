@@ -280,12 +280,6 @@ function LootReserve:RegisterEvent(...)
     if not LootReserve.EventFrame.RegisteredEvents then
         LootReserve.EventFrame.RegisteredEvents = { };
         LootReserve.EventFrame:SetScript("OnEvent", function(self, event, ...)
-            if issecretvalue and event:sub(1, 9) == "CHAT_MSG_" then
-                local text, sender = ...;
-                if issecretvalue(text) or issecretvalue(sender) then
-                    return;
-                end
-            end
             local handlers = self.RegisteredEvents[event];
             if handlers then
                 for _, handler in ipairs(handlers) do

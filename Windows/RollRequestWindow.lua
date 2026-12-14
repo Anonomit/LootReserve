@@ -138,6 +138,9 @@ local function RollRequested(self, sender, item, players, custom, duration, maxD
         self.RollMatcherRegistered = true;
         local rollMatcher = LootReserve:FormatToRegexp(RANDOM_ROLL_RESULT);
         LootReserve:RegisterEvent("CHAT_MSG_SYSTEM", function(text)
+            if issecretvalue and issecretvalue(text) then
+                return;
+            end
             if self.RollRequest and frame:IsShown() then
                 local player, roll, min, max = text:match(rollMatcher);
                 player = player and LootReserve:Player(player);
@@ -184,6 +187,9 @@ local function RollRequested(self, sender, item, players, custom, duration, maxD
         };
         for _, eventName in ipairs(chatTypes) do
             LootReserve:RegisterEvent(eventName, function(text, sender)
+                if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then
+                    return;
+                end
                 if self.RollRequest and frame:IsShown() then
                     if LootReserve:IsMe(sender) then
                         text = text:lower();
