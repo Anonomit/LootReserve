@@ -4,7 +4,7 @@ local ADDON_NAME = "ItemCache"
 local HOST_ADDON_NAME, Data = ...
 local IsStandalone = ADDON_NAME == HOST_ADDON_NAME
 
-local MAJOR, MINOR = ADDON_NAME, 18
+local MAJOR, MINOR = ADDON_NAME, 19
 local ItemCache, oldMinor = LibStub:NewLibrary(MAJOR, MINOR)
 if not ItemCache and not IsStandalone then
   return
@@ -397,6 +397,8 @@ do
   local season = ((C_Seasons or {}).GetActiveSeason or nop)() or 0
   expansionsHelper.isSoM = C_Seasons and season == Enum.SeasonID.SeasonOfMastery   or false
   expansionsHelper.isSoD = C_Seasons and season == Enum.SeasonID.SeasonOfDiscovery or false
+  
+  expansionsHelper.isForever = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 end
 
 local MY_CLASS = select(2, UnitClassBase"player")
@@ -472,8 +474,10 @@ do
   
   
   if expansionsHelper.expansionLevel <= expansionsHelper.expansions.tbc then
-    usableTypes[weapon][subWeapon.Axe1H][ID.ROGUE] = nil
-    if not expansionsHelper.isSoD then
+    if not expansionsHelper.isForever then
+      usableTypes[weapon][subWeapon.Axe1H][ID.ROGUE] = nil
+    end
+    if not expansionsHelper.isForever and not expansionsHelper.isSoD then
       usableTypes[weapon][subWeapon.Polearm][ID.DRUID] = nil
     end
   end
