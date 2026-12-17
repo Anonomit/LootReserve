@@ -1383,7 +1383,12 @@ function LootReserve.Server:PrepareSession()
 
         local function OnTooltipSetHyperlink(tooltip)
             if self.CurrentSession then
-                local name, link = tooltip:GetItem();
+                local name, link;
+                if tooltip.GetItem then
+                    name, link = tooltip:GetItem();
+                elseif TooltipUtil and TooltipUtil.GetDisplayedItem then
+                    name, link = TooltipUtil.GetDisplayedItem(tooltip);
+                end
                 if not link then return; end
                 if strmatch(link, "item::") then return; end
                 

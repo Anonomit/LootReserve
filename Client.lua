@@ -370,7 +370,12 @@ function LootReserve.Client:StartSession(server, starting, startTime, acceptingR
         
         local function OnTooltipSetHyperlink(tooltip)
             if self.SessionServer and not LootReserve:IsMe(self.SessionServer) then
-                local name, link = tooltip:GetItem();
+                local name, link;
+                if tooltip.GetItem then
+                    name, link = tooltip:GetItem();
+                elseif TooltipUtil and TooltipUtil.GetDisplayedItem then
+                    name, link = TooltipUtil.GetDisplayedItem(tooltip);
+                end
                 if not link then return; end
                 if strmatch(link, "item::") then return; end
                 
