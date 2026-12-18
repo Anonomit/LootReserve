@@ -1632,12 +1632,16 @@ function LootReserve.Server:PrepareSession()
                     local s, e, itemID;
                     -- Match various forms of item linking, including incorrect ones
                     if not s then
-                         -- Correctly-formatted itemlink
-                        s, e, itemID = text:find("\124cff%x%x%x%x%x%x\124hitem:(%d+)[:%d]*\124h%[[^%[%]]*%]\124h\124r", charI);
+                        -- Correctly-formatted itemlink
+                        if LootReserve:IsForever() then
+                            s, e, itemID = text:find("\124cniq%d+:\124hitem:(%d+)[:%-%d]*\124h%[[^%[%]]*%]\124h\124r", charI);
+                        else
+                            s, e, itemID = text:find("\124cff%x%x%x%x%x%x\124hitem:(%d+)[:%-%d]*\124h%[[^%[%]]*%]\124h\124r", charI);
+                        end
                     end
                     if not s then
                         -- Wowhead In-Game Link
-                        s, e, itemID = text:find("/%S+%s*default_chat_frame:addmessage%(\"\\124cff%x%x%x%x%x%x\\124hitem:(%d+)[:%d]*\\124h%[[^%[%]]*%]\\124h\\124r\"%);", charI);
+                        s, e, itemID = text:find("/%S+%s*default_chat_frame:addmessage%(\"\\124cff%x%x%x%x%x%x\\124hitem:(%d+)[:%-%d]*\\124h%[[^%[%]]*%]\\124h\\124r\"%);", charI);
                     end
                     if not s then
                         -- URL
