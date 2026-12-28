@@ -223,9 +223,9 @@
 					</OnEnter>
 					<OnLeave function="GameTooltip_Hide" />
 				</Scripts>
-				<NormalTexture file="Interface\Buttons\UI-GroupLoot-DE-Up" />
-				<HighlightTexture file="Interface\Buttons\UI-GroupLoot-DE-Highlight" alphaMode="ADD" />
-				<PushedTexture file="Interface\Buttons\UI-GroupLoot-DE-Down" />
+				<NormalTexture file="Interface\Buttons\UI-GroupLoot-Dice-Up" />
+				<HighlightTexture file="Interface\Buttons\UI-GroupLoot-Dice-Highlight" alphaMode="ADD" />
+				<PushedTexture file="Interface\Buttons\UI-GroupLoot-Dice-Down" />
 				<Frames>
 					<Button parentKey="PassedIcon" hidden="true">
 						<Anchors>
