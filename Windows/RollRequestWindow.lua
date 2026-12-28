@@ -1,5 +1,111 @@
 local LibCustomGlow = LibStub("LibCustomGlow-1.0");
 
+-- The window only has room for so many roll buttons at its minimum width. Tiers past this many
+-- can still be rolled for by typing /roll 1-N in chat.
+local MAX_ROLL_BUTTONS = 6;
+
+local ROLL_BUTTON_ICON =
+{
+    Normal    = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
+    Highlight = "Interface\\Buttons\\UI-GroupLoot-Dice-Highlight",
+    Pushed    = "Interface\\Buttons\\UI-GroupLoot-Dice-Down",
+};
+local PASS_BUTTON_ICON =
+{
+    Normal    = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+    Highlight = "Interface\\Buttons\\UI-GroupLoot-Pass-Highlight",
+    Pushed    = "Interface\\Buttons\\UI-GroupLoot-Pass-Down",
+};
+
+-- The first roll button is defined in RollRequestWindow.xml, the rest are created on demand and
+-- reused, so a tiered roll can offer one button per tier instead of being stuck with three.
+local function CreateRollButton(frame)
+    local button = CreateFrame("Button", nil, frame);
+    button:SetSize(32, 32);
+    button:SetPoint("TOP", frame.LabelSender, "BOTTOM", 0, -5);
+    button:SetNormalTexture(ROLL_BUTTON_ICON.Normal);
+    button:SetHighlightTexture(ROLL_BUTTON_ICON.Highlight, "ADD");
+    button:SetPushedTexture(ROLL_BUTTON_ICON.Pushed);
+    button.rollMax = 0;
+    button.phase = "";
+
+    local multi = button:CreateFontString(nil, "OVERLAY", "GameFontNormalOutline");
+    multi:SetAllPoints(button);
+    multi:SetJustifyV("BOTTOM");
+    multi:SetTextColor(0, 1, 0);
+    multi:Hide();
+    button.Multi = multi;
+
+    local passedIcon = CreateFrame("Button", nil, button);
+    passedIcon:SetPoint("TOPLEFT", button, "TOPLEFT");
+    passedIcon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT");
+    passedIcon:SetNormalTexture(PASS_BUTTON_ICON.Normal);
+    passedIcon:SetHighlightTexture(PASS_BUTTON_ICON.Highlight, "ADD");
+    passedIcon:SetPushedTexture(PASS_BUTTON_ICON.Pushed);
+    passedIcon:Disable();
+    passedIcon:Hide();
+    button.PassedIcon = passedIcon;
+
+    -- Reuse the scripts from the first roll button so every tier behaves the same
+    for _, script in ipairs({ "OnClick", "OnEnter", "OnLeave" }) do
+        button:SetScript(script, frame.ButtonRoll1:GetScript(script));
+    end
+
+    return button;
+end
+
+-- Returns the roll button for the given index, creating it if it doesn't exist yet
+local function GetRollButton(frame, index)
+    frame.RollButtons = frame.RollButtons or { frame.ButtonRoll1, frame.ButtonRoll2, frame.ButtonRoll3 };
+    while #frame.RollButtons < index do
+        table.insert(frame.RollButtons, CreateRollButton(frame));
+    end
+    return frame.RollButtons[index];
+end
+
+-- Returns the roll button rolling for the given maximum, if the current roll offers one
+local function GetRollButtonByMax(frame, rollMax)
+    for i = 1, frame.RollButtonCount or 0 do
+        if frame.RollButtons[i].rollMax == rollMax then
+            return frame.RollButtons[i];
+        end
+    end
+end
+
+-- Marks the first roll button that hasn't been used or passed yet as passed
+local function MarkNextRollButtonPassed(frame)
+    for i = 1, frame.RollButtonCount or 0 do
+        local button = frame.RollButtons[i];
+        if not button:IsEnabled() and not button.PassedIcon:IsShown() then
+            button.PassedIcon:Show();
+            return true;
+        end
+    end
+    return false;
+end
+
+-- Builds the list of rolls the request offers, highest roll first. Tiered rolls offer one roll per
+-- configured phase, counted down from 100 just like the server does (100, 99, 98, 97, ...).
+local function GetRollTiers(roll)
+    local tiers = { };
+    if not roll.Tiered then
+        table.insert(tiers, { Max = 100, Phase = roll.Phases and roll.Phases[1] or "" });
+    elseif roll.Phases and roll.Phases[1] then
+        for i, phase in ipairs(roll.Phases) do
+            if i > MAX_ROLL_BUTTONS then
+                break;
+            end
+            table.insert(tiers, { Max = 101 - i, Phase = phase });
+        end
+    else
+        -- No phases configured, fall back to the three default tiers
+        for i = 1, 3 do
+            table.insert(tiers, { Max = 101 - i, Phase = "" });
+        end
+    end
+    return tiers;
+end
+
 local function RollRequested(self, sender, item, players, custom, duration, maxDuration, phases, acceptRollsAfterTimerEnded, tiered, autoRoll, example)
     local frame = LootReserveRollRequestWindow;
     
@@ -80,34 +186,36 @@ local function RollRequested(self, sender, item, players, custom, duration, maxD
     frame.ItemFrame.Misc:SetText(description);
     frame.ItemFrame.Favorite:SetShown(isFavorite);
     
-    for i, button in ipairs({frame.ButtonRoll1, frame.ButtonRoll2, frame.ButtonRoll3}) do
-        button:Disable();
-        button:SetAlpha(0.25);
-        button.phase = roll.Phases and roll.Phases[i] or "";
-        button.PassedIcon:Hide();
+    local tiers = GetRollTiers(roll);
+    local buttons = { };
+    for i = 1, #tiers do
+        buttons[i] = GetRollButton(frame, i);
+    end
+    frame.RollButtonCount = #tiers;
+    for i, button in ipairs(frame.RollButtons) do
+        if i > #tiers then
+            button:Hide();
+        else
+            button:Disable();
+            button:SetAlpha(0.25);
+            button.rollMax = tiers[i].Max;
+            button.phase = tiers[i].Phase;
+            button.PassedIcon:Hide();
+        end
     end
     frame.ButtonPass:Disable();
     frame.ButtonPass:SetAlpha(0.25);
     
     local contentWidth = 0;
-    if self.RollRequest.Tiered and (not roll.Phases[1] or #roll.Phases >= 3) then
-        frame.ButtonRoll3:SetPoint("RIGHT", frame.ButtonPass, "LEFT", -5 - contentWidth, 0);
-        frame.ButtonRoll3:Show();
-        contentWidth = contentWidth + frame.ButtonRoll3:GetWidth() + 5;
-    else
-        frame.ButtonRoll3:Hide();
+    for i = #tiers, 1, -1 do
+        local button = buttons[i];
+        button:SetPoint("RIGHT", frame.ButtonPass, "LEFT", -5 - contentWidth, 0);
+        button:Show();
+        contentWidth = contentWidth + button:GetWidth() + 5;
     end
-    if self.RollRequest.Tiered and (not roll.Phases[1] or #roll.Phases >= 2) then
-        frame.ButtonRoll2:SetPoint("RIGHT", frame.ButtonPass, "LEFT", -5 - contentWidth, 0);
-        frame.ButtonRoll2:Show();
-        contentWidth = contentWidth + frame.ButtonRoll2:GetWidth() + 5;
-    else
-        frame.ButtonRoll2:Hide();
-    end
-    frame.ButtonRoll1:SetPoint("RIGHT", frame.ButtonPass, "LEFT", -5 - contentWidth, 0);
     
-    frame.ButtonRoll1.Multi:SetText(format("x%d", myCount));
-    frame.ButtonRoll1.Multi:SetShown(myCount ~= 1);
+    buttons[1].Multi:SetText(format("x%d", myCount));
+    buttons[1].Multi:SetShown(myCount ~= 1);
 
     frame.DurationFrame:SetShown(self.RollRequest.MaxDuration);
     local durationHeight = frame.DurationFrame:IsShown() and 20 or 0;
@@ -123,10 +231,13 @@ local function RollRequested(self, sender, item, players, custom, duration, maxD
 
     C_Timer.After(1, function()
         if frame.Roll == roll then
-            for _, button in ipairs({frame.ButtonRoll1, frame.ButtonRoll2, frame.ButtonRoll3, frame.ButtonPass}) do
+            for i = 1, frame.RollButtonCount do
+                local button = frame.RollButtons[i];
                 button:Enable();
                 button:SetAlpha(1);
             end
+            frame.ButtonPass:Enable();
+            frame.ButtonPass:SetAlpha(1);
         end
     end);
 
@@ -147,7 +258,7 @@ local function RollRequested(self, sender, item, players, custom, duration, maxD
                 roll, min, max = tonumber(roll), tonumber(min), tonumber(max);
                 if player and LootReserve:IsMe(player) and roll and min == 1 and (max == 100 or self.RollRequest.Tiered) then
                     if self.RollRequest.Tiered then
-                        local button = ({[100] = frame.ButtonRoll1, [99] = frame.ButtonRoll2, [98] = frame.ButtonRoll3})[max];
+                        local button = GetRollButtonByMax(frame, max);
                         if button then
                             button:Disable();
                             button:SetAlpha(0.5);
@@ -197,15 +308,7 @@ local function RollRequested(self, sender, item, players, custom, duration, maxD
                             if LootReserve.Client.Settings.RollRequestAutoCloseTiered or not self.RollRequest.Tiered then
                                 frame:Hide();
                             else
-                                local success = false;
-                                for _, button in ipairs({frame.ButtonRoll1, frame.ButtonRoll2, frame.ButtonRoll3}) do
-                                    if not button:IsEnabled() and not button.PassedIcon:IsShown() then
-                                        button.PassedIcon:Show();
-                                        success = true;
-                                        break;
-                                    end
-                                end
-                                if not success then
+                                if not MarkNextRollButtonPassed(frame) then
                                     frame:Hide();
                                 end
                             end
@@ -240,15 +343,7 @@ function LootReserve.Client:RespondToRollRequest(tier)
             end
         else
             LootReserve.Comm:SendPassRoll(self.RollRequest.Item);
-            local success = false;
-            for _, button in ipairs({frame.ButtonRoll1, frame.ButtonRoll2, frame.ButtonRoll3}) do
-                if not button:IsEnabled() and not button.PassedIcon:IsShown() then
-                    button.PassedIcon:Show();
-                    success = true;
-                    break;
-                end
-            end
-            if not success then
+            if not MarkNextRollButtonPassed(frame) then
                 frame:Hide();
                 return;
             end
